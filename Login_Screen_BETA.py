@@ -1,0 +1,106 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+from datetime import datetime
+
+
+# -------------------------------
+# LOGIN PAGE
+# -------------------------------
+class LoginPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent, bg="#eef2f7")
+        self.controller = controller
+
+        # Center wrapper inside page
+        wrapper = tk.Frame(self, bg="#eef2f7")
+        wrapper.place(relx=0.5, rely=0.5, anchor="center")
+
+        ttk.Label(
+            wrapper,
+            text="UniScheduler",
+            style="Title.TLabel"
+        ).pack(pady=20)
+
+        ttk.Label(
+            wrapper,
+            text="University Room Booking System",
+            style="Sub.TLabel"
+        ).pack()
+
+        card = tk.Frame(wrapper, bg="white", bd=1, relief="solid")
+        card.pack(pady=30, ipadx=25, ipady=25)
+
+        tk.Label(card, text="Username", bg="white").pack(anchor="w")
+        self.user_entry = ttk.Entry(card, width=35)
+        self.user_entry.pack(pady=8)
+
+        tk.Label(card, text="Password", bg="white").pack(anchor="w")
+        self.pass_entry = ttk.Entry(card, width=35, show="*")
+        self.pass_entry.pack(pady=8)
+
+        tk.Button(
+            card,
+            text="Login",
+            command=self.do_login
+        ).pack(pady=20)
+
+        tk.Label(
+            card,
+            text="Use any username/password for prototype",
+            fg="gray",
+            bg="white"
+        ).pack()
+
+    def do_login(self):
+        user = self.user_entry.get().strip()
+
+        if user == "":
+            messagebox.showerror("Error", "Please enter username.")
+            return
+
+        self.controller.login(user)
+
+
+# -------------------------------
+# RUN APP
+# -------------------------------
+class App(tk.Tk):
+    def __init__(self):
+        super().__init__()
+
+        self.title("UniScheduler")
+        self.geometry("600x500")
+
+        # Center window on screen
+        self.eval('tk::PlaceWindow . center')
+
+        style = ttk.Style()
+        style.configure("Title.TLabel", font=("Arial", 22, "bold"))
+        style.configure("Sub.TLabel", font=("Arial", 11))
+
+        container = tk.Frame(self)
+        container.pack(fill="both", expand=True)
+
+        # Allow frame to expand fully
+        container.grid_rowconfigure(0, weight=1)
+        container.grid_columnconfigure(0, weight=1)
+
+        self.frames = {}
+
+        frame = LoginPage(container, self)
+        self.frames[LoginPage] = frame
+        frame.grid(row=0, column=0, sticky="nsew")
+
+        self.show_frame(LoginPage)
+
+    def show_frame(self, page):
+        frame = self.frames[page]
+        frame.tkraise()
+
+    def login(self, user):
+        messagebox.showinfo("Login", f"Welcome {user}")
+
+
+if __name__ == "__main__":
+    app = App()
+    app.mainloop()
