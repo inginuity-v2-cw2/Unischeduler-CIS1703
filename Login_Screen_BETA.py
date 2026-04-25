@@ -60,7 +60,7 @@ class LoginPage(tk.Frame):
 
         self.controller.login(user)
 
-
+"""
 # -------------------------------
 # RUN APP
 # -------------------------------
@@ -104,3 +104,4 @@ class App(tk.Tk):
 if __name__ == "__main__":
     app = App()
     app.mainloop()
+"""
