@@ -1,5 +1,8 @@
 # Unischeduler-CIS1703
 
 ---ROLES---
-Ehpraim - Backend
-Dan - GUI,Front end
+Ehpraim - QA Lead (Secondary Architect)
+Dan - GUI/Front end (UML)
+Simone - Lead Architect (OOP)
+Connor - Project Manager
+Tolu - Project Manager
