@@ -2,7 +2,58 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
 
+"""
+# -------------------------------
+# MAIN APP
+# -------------------------------
+class UniSchedulerApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
 
+        self.title("UniScheduler")
+        self.geometry("1100x700")
+        self.minsize(1000, 650)
+        self.configure(bg="#eef2f7")
+
+        self.current_user = None
+
+        self.style = ttk.Style(self)
+        self.style.theme_use("clam")
+
+        self.style.configure("TButton",
+                             padding=8,
+                             font=("Arial", 10))
+
+        self.style.configure("Title.TLabel",
+                             font=("Arial", 22, "bold"),
+                             background="#eef2f7")
+
+        self.style.configure("Sub.TLabel",
+                             font=("Arial", 10),
+                             background="#eef2f7")
+
+        self.container = tk.Frame(self, bg="#eef2f7")
+        self.container.pack(fill="both", expand=True)
+
+        self.frames = {}
+
+        for F in (LoginPage, MainPage):
+            frame = F(self.container, self)
+            self.frames[F] = frame
+            frame.place(relwidth=1, relheight=1)
+
+        self.show_frame(LoginPage)
+
+    def show_frame(self, page):
+        frame = self.frames[page]
+        frame.tkraise()
+
+    def login(self, username):
+        self.current_user = username
+        self.frames[MainPage].update_welcome(username)
+        self.show_frame(MainPage)
+"""
+        
 # -------------------------------
 # LOGIN PAGE
 # -------------------------------
