@@ -2,7 +2,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
 
-"""
+
 # -------------------------------
 # MAIN APP
 # -------------------------------
@@ -52,7 +52,7 @@ class UniSchedulerApp(tk.Tk):
         self.current_user = username
         self.frames[MainPage].update_welcome(username)
         self.show_frame(MainPage)
-"""
+
         
 # -------------------------------
 # LOGIN PAGE
@@ -111,6 +111,51 @@ class LoginPage(tk.Frame):
 
         self.controller.login(user)
 
+
+# -------------------------------
+# MAIN PAGE WITH SIDEBAR
+# -------------------------------
+class MainPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent, bg="#eef2f7")
+        self.controller = controller
+
+        self.sidebar = tk.Frame(self, bg="#1f2937", width=220)
+        self.sidebar.pack(side="left", fill="y")
+
+        self.content = tk.Frame(self, bg="#eef2f7")
+        self.content.pack(side="right", fill="both", expand=True)
+
+        self.welcome = tk.Label(self.sidebar,
+                                text="",
+                                bg="#1f2937",
+                                fg="white",
+                                font=("Segoe UI", 14, "bold"),
+                                justify="center")
+        self.welcome.pack(pady=20, padx=15)
+
+#-------------------------------- Work in progess----------------------------
+    def make_sidebar_button(self, text, command):
+     
+
+    def update_welcome(self, username):
+        
+
+    def show_dashboard(self):
+        
+
+    def show_booking(self):
+        
+
+    def show_search(self):
+       
+
+    def show_timetable(self):
+        
+
+    def logout(self):
+       
+
 """
 # -------------------------------
 # RUN APP
@@ -156,3 +201,10 @@ if __name__ == "__main__":
     app = App()
     app.mainloop()
 """
+
+# -------------------------------
+# RUN APP
+# -------------------------------
+if __name__ == "__main__":
+    app = UniSchedulerApp()
+    app.mainloop()
