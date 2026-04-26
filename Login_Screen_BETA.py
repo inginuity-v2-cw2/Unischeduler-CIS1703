@@ -140,14 +140,13 @@ class MainPage(tk.Frame):
         self.make_sidebar_button("Logout", self.logout)
 
         self.dashboard = Dashboard(self.content)
-        self.booking = tk.Frame(self.content, bg="#eef2f7")
+        self.booking = BookingPage(self.content)
         self.search = tk.Frame(self.content, bg="#eef2f7")
         self.timetable = tk.Frame(self.content, bg="#eef2f7")
     
         for frame in (self.dashboard, self.booking, self.search, self.timetable):
             frame.place(relwidth=1, relheight=1)
-            
-        ttk.Label(self.booking, text="Booking", style="Title.TLabel").pack(pady=40)
+        
         ttk.Label(self.search, text="Search", style="Title.TLabel").pack(pady=40)
         ttk.Label(self.timetable, text="Timetable", style="Title.TLabel").pack(pady=40)
 
@@ -214,6 +213,63 @@ class Dashboard(tk.Frame):
                  font=("Bahnshcrift", 22, "bold"),
                  fg="#2563eb",
                  bg="white").pack()
+
+
+# -------------------------------
+# BOOKING PAGE
+# -------------------------------
+class BookingPage(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg="#eef2f7")
+
+        tk.Label(self,
+                 text="Book a Resource",
+                 font=("Bahnshrift", 20, "bold"),
+                 bg="#eef2f7").pack(pady=20)
+
+        form = tk.Frame(self, bg="white", bd=1, relief="solid")
+        form.pack(padx=30, pady=10, fill="x")
+
+        self.make_label(form, "Resource Type")
+        self.resource = ttk.Combobox(form,
+                                     values=["Meeting Room",
+                                             "Computer Lab",
+                                             "Lecture Room"])
+        self.resource.pack(pady=5)
+
+        self.make_label(form, "Date (DD/MM/YYYY)")
+        self.date = ttk.Entry(form)
+        self.date.pack(pady=5)
+
+        self.make_label(form, "Time Slot")
+        self.time = ttk.Combobox(form,
+                                 values=["09:00",
+                                         "10:00",
+                                         "11:00",
+                                         "12:00",
+                                         "13:00",
+                                         "14:00"])
+        self.time.pack(pady=5)
+
+        self.make_label(form, "Attendees")
+        self.people = ttk.Entry(form)
+        self.people.pack(pady=5)
+
+        ttk.Button(form,
+                   text="Confirm Booking",
+                   command=self.book).pack(pady=20)
+
+    def make_label(self, parent, text):
+        tk.Label(parent, text=text,
+                 bg="white").pack(pady=(10, 0))
+
+    def book(self):
+        if self.resource.get() == "":
+            messagebox.showerror("Error", "Select a resource.")
+            return
+
+        messagebox.showinfo("Success",
+                            "Booking Confirmed!")
 
 
 # -------------------------------
