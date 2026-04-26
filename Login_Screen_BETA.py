@@ -133,7 +133,7 @@ class MainPage(tk.Frame):
                                 font=("Bahnschrift", 16, "bold"),
                                 justify="center")
         self.welcome.pack(pady=20, padx=15)
-        """
+        
         self.make_sidebar_button("Dashboard", self.show_dashboard)
         self.make_sidebar_button("Booking", self.show_booking)
         self.make_sidebar_button("Search", self.show_search)
@@ -144,74 +144,45 @@ class MainPage(tk.Frame):
         self.booking = tk.Frame(self.content, bg="#eef2f7")
         self.search = tk.Frame(self.content, bg="#eef2f7")
         self.timetable = tk.Frame(self.content, bg="#eef2f7")
-        """
-#-------------------------------- Work in progess----------------------------
+    
+        for frame in (self.dashboard, self.booking, self.search, self.timetable):
+            frame.place(relwidth=1, relheight=1)
+
+        ttk.Label(self.dashboard, text="Dashboard", style="Title.TLabel").pack(pady=40)
+        ttk.Label(self.booking, text="Booking", style="Title.TLabel").pack(pady=40)
+        ttk.Label(self.search, text="Search", style="Title.TLabel").pack(pady=40)
+        ttk.Label(self.timetable, text="Timetable", style="Title.TLabel").pack(pady=40)
+
+        self.show_dashboard()
+#-------------------------------- Side Bar Complete -----------------------------
     def make_sidebar_button(self, text, command):
-     
+        btn = tk.Button(self.sidebar,
+                        text=text,
+                        command=command,
+                        bg="#374151",
+                        fg="white",
+                        relief="flat",
+                        height=2)
+        btn.pack(fill="x", padx=15, pady=5)
 
     def update_welcome(self, username):
-        
+        self.welcome.config(text=f"Welcome\n{username}")
 
     def show_dashboard(self):
-        
+        self.dashboard.tkraise()
 
     def show_booking(self):
-        
+        self.booking.tkraise()
 
     def show_search(self):
-       
+        self.search.tkraise()
 
     def show_timetable(self):
-        
+        self.timetable.tkraise()
 
     def logout(self):
-       
+        self.controller.show_frame(LoginPage)
 
-"""
-# -------------------------------
-# RUN APP
-# -------------------------------
-class App(tk.Tk):
-    def __init__(self):
-        super().__init__()
-
-        self.title("UniScheduler")
-        self.geometry("600x500")
-
-        # Center window on screen
-        self.eval('tk::PlaceWindow . center')
-
-        style = ttk.Style()
-        style.configure("Title.TLabel", font=("Arial", 22, "bold"))
-        style.configure("Sub.TLabel", font=("Arial", 11))
-
-        container = tk.Frame(self)
-        container.pack(fill="both", expand=True)
-
-        # Allow frame to expand fully
-        container.grid_rowconfigure(0, weight=1)
-        container.grid_columnconfigure(0, weight=1)
-
-        self.frames = {}
-
-        frame = LoginPage(container, self)
-        self.frames[LoginPage] = frame
-        frame.grid(row=0, column=0, sticky="nsew")
-
-        self.show_frame(LoginPage)
-
-    def show_frame(self, page):
-        frame = self.frames[page]
-        frame.tkraise()
-
-    def login(self, user):
-        messagebox.showinfo("Login", f"Welcome {user}")
-
-
-if __name__ == "__main__":
-    app = App()
-    app.mainloop()
-"""
 
 # -------------------------------
 # RUN APP
