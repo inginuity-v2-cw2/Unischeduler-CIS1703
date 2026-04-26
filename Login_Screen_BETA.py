@@ -2,7 +2,6 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
 
-
 # -------------------------------
 # MAIN APP
 # -------------------------------
@@ -140,15 +139,14 @@ class MainPage(tk.Frame):
         self.make_sidebar_button("Timetable", self.show_timetable)
         self.make_sidebar_button("Logout", self.logout)
 
-        self.dashboard = tk.Frame(self.content, bg="#eef2f7")
+        self.dashboard = Dashboard(self.content)
         self.booking = tk.Frame(self.content, bg="#eef2f7")
         self.search = tk.Frame(self.content, bg="#eef2f7")
         self.timetable = tk.Frame(self.content, bg="#eef2f7")
     
         for frame in (self.dashboard, self.booking, self.search, self.timetable):
             frame.place(relwidth=1, relheight=1)
-
-        ttk.Label(self.dashboard, text="Dashboard", style="Title.TLabel").pack(pady=40)
+            
         ttk.Label(self.booking, text="Booking", style="Title.TLabel").pack(pady=40)
         ttk.Label(self.search, text="Search", style="Title.TLabel").pack(pady=40)
         ttk.Label(self.timetable, text="Timetable", style="Title.TLabel").pack(pady=40)
@@ -182,6 +180,40 @@ class MainPage(tk.Frame):
 
     def logout(self):
         self.controller.show_frame(LoginPage)
+
+
+# -------------------------------
+# DASHBOARD
+# -------------------------------
+class Dashboard(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg="#eef2f7")
+
+        tk.Label(self,
+                 text="Dashboard",
+                 font=("Bahnshcrift", 22, "bold"),
+                 bg="#eef2f7").pack(pady=25)
+
+        cards = tk.Frame(self, bg="#eef2f7")
+        cards.pack()
+
+        self.make_card(cards, "Upcoming Bookings", "2")
+        self.make_card(cards, "Available Rooms Today", "14")
+        self.make_card(cards, "System Status", "Online")
+
+    def make_card(self, parent, title, value):
+        card = tk.Frame(parent, bg="white", width=220, height=130,
+                        bd=1, relief="solid")
+        card.pack(side="left", padx=15, pady=15)
+
+        tk.Label(card, text=title,
+                 font=("Bahnshcrift", 12),
+                 bg="white").pack(pady=15)
+
+        tk.Label(card, text=value,
+                 font=("Bahnshcrift", 22, "bold"),
+                 fg="#2563eb",
+                 bg="white").pack()
 
 
 # -------------------------------
