@@ -141,13 +141,12 @@ class MainPage(tk.Frame):
 
         self.dashboard = Dashboard(self.content)
         self.booking = BookingPage(self.content)
-        self.search = tk.Frame(self.content, bg="#eef2f7")
+        self.search = SearchPage(self.content)
         self.timetable = tk.Frame(self.content, bg="#eef2f7")
     
         for frame in (self.dashboard, self.booking, self.search, self.timetable):
             frame.place(relwidth=1, relheight=1)
         
-        ttk.Label(self.search, text="Search", style="Title.TLabel").pack(pady=40)
         ttk.Label(self.timetable, text="Timetable", style="Title.TLabel").pack(pady=40)
 
         self.show_dashboard()
@@ -270,6 +269,47 @@ class BookingPage(tk.Frame):
 
         messagebox.showinfo("Success",
                             "Booking Confirmed!")
+
+
+# -------------------------------
+# SEARCH PAGE
+# -------------------------------
+class SearchPage(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg="#eef2f7")
+
+        tk.Label(self,
+                 text="Search Resources",
+                 font=("Bahnshrift", 20, "bold"),
+                 bg="#eef2f7").pack(pady=20)
+
+        top = tk.Frame(self, bg="#eef2f7")
+        top.pack()
+
+        self.search_box = ttk.Entry(top, width=40)
+        self.search_box.pack(side="left", padx=5)
+
+        ttk.Button(top,
+                   text="Search",
+                   command=self.search).pack(side="left")
+
+        self.results = tk.Listbox(self, width=80, height=20)
+        self.results.pack(pady=20)
+
+    def search(self):
+        query = self.search_box.get()
+
+        self.results.delete(0, tk.END)
+
+        sample = [
+            "Room A101 - Capacity 20",
+            "Computer Lab B204 - Capacity 30",
+            "Meeting Room C301 - Capacity 10"
+        ]
+
+        for item in sample:
+            if query.lower() in item.lower():
+                self.results.insert(tk.END, item)
 
 
 # -------------------------------
