@@ -22,14 +22,14 @@ class UniSchedulerApp(tk.Tk):
 
         self.style.configure("TButton",
                              padding=8,
-                             font=("Arial", 10))
+                             font=("Bahnschrift", 10))
 
         self.style.configure("Title.TLabel",
-                             font=("Arial", 22, "bold"),
+                             font=("Bahnschrift", 22, "bold"),
                              background="#eef2f7")
 
         self.style.configure("Sub.TLabel",
-                             font=("Arial", 10),
+                             font=("Bahnschrift", 10),
                              background="#eef2f7")
 
         self.container = tk.Frame(self, bg="#eef2f7")
@@ -130,10 +130,21 @@ class MainPage(tk.Frame):
                                 text="",
                                 bg="#1f2937",
                                 fg="white",
-                                font=("Segoe UI", 14, "bold"),
+                                font=("Bahnschrift", 16, "bold"),
                                 justify="center")
         self.welcome.pack(pady=20, padx=15)
+        """
+        self.make_sidebar_button("Dashboard", self.show_dashboard)
+        self.make_sidebar_button("Booking", self.show_booking)
+        self.make_sidebar_button("Search", self.show_search)
+        self.make_sidebar_button("Timetable", self.show_timetable)
+        self.make_sidebar_button("Logout", self.logout)
 
+        self.dashboard = tk.Frame(self.content, bg="#eef2f7")
+        self.booking = tk.Frame(self.content, bg="#eef2f7")
+        self.search = tk.Frame(self.content, bg="#eef2f7")
+        self.timetable = tk.Frame(self.content, bg="#eef2f7")
+        """
 #-------------------------------- Work in progess----------------------------
     def make_sidebar_button(self, text, command):
      
