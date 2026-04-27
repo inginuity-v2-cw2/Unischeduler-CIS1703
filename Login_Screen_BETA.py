@@ -1,6 +1,10 @@
+from multiprocessing.reduction import register
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
+import uuid
+
+from auth import login_user
 
 # -------------------------------
 # MAIN APP
@@ -52,7 +56,7 @@ class UniSchedulerApp(tk.Tk):
         self.frames[MainPage].update_welcome(username)
         self.show_frame(MainPage)
 
-        
+
 # -------------------------------
 # LOGIN PAGE
 # -------------------------------
@@ -94,19 +98,53 @@ class LoginPage(tk.Frame):
             command=self.do_login
         ).pack(pady=20)
 
+        tk.Label(
+            card,
+            text="Usernames must be alphanumeric.\n Passwords must be at least 8 characters.",
+            fg="gray",
+            bg="white"
+        ).pack()
         tk.Button(card,
           text="Register New User",
           command=lambda: controller.show_frame(RegisterPage)
           ).pack(pady=5)
 
     def do_login(self):
-        user = self.user_entry.get().strip()
+        from auth import (
+            generate_user_db,
+            hash_password,
+            username_validation,
+            password_validation,
+            register_user
+        )
+        import csv
 
-        if user == "":
-            messagebox.showerror("Error", "Please enter username.")
-            return
 
-        self.controller.login(user)
+        generate_user_db() # if db does not exist, this creates it
+
+        username = self.user_entry.get()
+        password = self.pass_entry.get()
+
+        if not (username_validation(username)) or not(password_validation(password)):
+            messagebox.showerror("Error", "Invalid username or password.")
+            return None
+
+
+        # -- Check if username in db -------------------------------
+        hashed_password, salt = hash_password(password)
+        register_user(username, hashed_password, salt)
+
+        with open("users.csv", "r") as f:
+            reader = csv.reader(f)
+            for row in reader:
+                # -- if exists extract uuid from db -----------------
+                if row[0] == username:
+                    hashed_password, salt = row[1], row[2]
+                    break
+
+        if login_user(username, hashed_password):
+            self.controller.login(username)
+
 
 # -------------------------------
 # REGISTER PAGE
@@ -186,7 +224,7 @@ class MainPage(tk.Frame):
                                 font=("Bahnschrift", 16, "bold"),
                                 justify="center")
         self.welcome.pack(pady=20, padx=15)
-        
+
         self.make_sidebar_button("Dashboard", self.show_dashboard)
         self.make_sidebar_button("Booking", self.show_booking)
         self.make_sidebar_button("Search", self.show_search)
@@ -197,7 +235,7 @@ class MainPage(tk.Frame):
         self.booking = BookingPage(self.content)
         self.search = SearchPage(self.content)
         self.timetable = TimetablePage(self.content)
-    
+
         for frame in (self.dashboard, self.booking, self.search, self.timetable):
             frame.place(relwidth=1, relheight=1)
 
