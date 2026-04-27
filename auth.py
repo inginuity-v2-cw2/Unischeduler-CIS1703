@@ -31,11 +31,7 @@ def username_validation(username: str) -> bool:
     for i in username:
         if not i.isalpha():
             return False
-    with open("users.csv", "r") as f:
-        reader = csv.reader(f)
-        for row in reader:
-            if row[0] == username:
-                return False
+
 
     return True
 
@@ -47,10 +43,29 @@ def password_validation(password: str) -> bool:
         return False
     return True
 
+def hash_password(password: str, salt: str=str(uuid.uuid4())) -> tuple[str, str]:
+    """Returns a tuple of the hashed password and the salt used to hash it."""
+    hashed_password = hashlib.sha256(
+        password.encode() + salt.encode()
+    ).hexdigest()
+    return hashed_password, salt
 
 def register_user(username: str, hashed_password: str, salt: str) -> None:
     """Register a new user with the given username and password."""
 
+
+    # -- check user crendentials in the database --------------------
+    exists = False
+    with open("users.csv", "r") as f:
+        reader = csv.reader(f)
+        for row in reader:
+            if row[0] == username:
+                exists = True
+
+    if exists:
+        return None
+
+    # -- write new user to the database -----------------------------
     with open("users.csv", "a", newline="") as f:
         writer = csv.writer(f)
         writer.writerow([username, hashed_password, salt])
@@ -77,17 +92,13 @@ def register_user(username: str, hashed_password: str, salt: str) -> None:
 #             return None
 
 
-def login_user(username: str, password: str) -> bool:
+def login_user(username: str, hashed_password: str) -> bool:
     """Returns True if the username and password match a user in the database."""
 
     with open("users.csv", "r") as f:
         reader = csv.reader(f)
         for row in reader:
             if row[0] == username:
-                salt = row[2]
-                hashed_password = hashlib.sha256(
-                    password.encode() + salt.encode()
-                ).hexdigest()
                 if hashed_password == row[1]:
                     return True
     return False
