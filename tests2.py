@@ -1,0 +1,415 @@
+import tkinter as tk
+from tkinter import ttk, messagebox
+from datetime import datetime
+import csv
+import os
+
+# -------------------------------
+# MAIN APP
+# -------------------------------
+class UniSchedulerApp(tk.Tk):
+    def __init__(self):
+        super().__init__()
+
+        self.title("UniScheduler")
+        self.geometry("1100x700")
+        self.minsize(1000, 650)
+        self.configure(bg="#eef2f7")
+
+        self.current_user = None
+
+        self.style = ttk.Style(self)
+        self.style.theme_use("clam")
+
+        self.style.configure("TButton",
+                             padding=8,
+                             font=("Bahnschrift", 10))
+
+        self.style.configure("Title.TLabel",
+                             font=("Bahnschrift", 22, "bold"),
+                             background="#eef2f7")
+
+        self.style.configure("Sub.TLabel",
+                             font=("Bahnschrift", 10),
+                             background="#eef2f7")
+
+        self.container = tk.Frame(self, bg="#eef2f7")
+        self.container.pack(fill="both", expand=True)
+
+        self.frames = {}
+
+        for F in (LoginPage, MainPage):
+            frame = F(self.container, self)
+            self.frames[F] = frame
+            frame.place(relwidth=1, relheight=1)
+
+        self.show_frame(LoginPage)
+
+    def show_frame(self, page):
+        frame = self.frames[page]
+        frame.tkraise()
+
+    def login(self, username):
+        self.current_user = username
+        self.frames[MainPage].update_welcome(username)
+        self.show_frame(MainPage)
+
+        
+# -------------------------------
+# LOGIN PAGE
+# -------------------------------
+class LoginPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent, bg="#eef2f7")
+        self.controller = controller
+
+        # Center wrapper inside page
+        wrapper = tk.Frame(self, bg="#eef2f7")
+        wrapper.place(relx=0.5, rely=0.5, anchor="center")
+
+        ttk.Label(
+            wrapper,
+            text="UniScheduler",
+            style="Title.TLabel"
+        ).pack(pady=20)
+
+        ttk.Label(
+            wrapper,
+            text="University Room Booking System",
+            style="Sub.TLabel"
+        ).pack()
+
+        card = tk.Frame(wrapper, bg="white", bd=1, relief="solid")
+        card.pack(pady=30, ipadx=25, ipady=25)
+
+        tk.Label(card, text="Username", bg="white").pack(anchor="w")
+        self.user_entry = ttk.Entry(card, width=35)
+        self.user_entry.pack(pady=8)
+
+        tk.Label(card, text="Password", bg="white").pack(anchor="w")
+        self.pass_entry = ttk.Entry(card, width=35, show="*")
+        self.pass_entry.pack(pady=8)
+
+        tk.Button(
+            card,
+            text="Login",
+            command=self.do_login,
+            bg="#2563eb",
+            fg="white",
+            activebackground="#315fdd",
+            activeforeground="white",
+            relief="flat",
+            bd=0,
+            font=("Bahnschrift", 11, "bold"),
+            padx=24,
+            pady=10,
+            cursor="hand2"
+
+        ).pack(pady=20)
+
+        tk.Label(
+            card,
+            text="Use any username/password for prototype",
+            fg="gray",
+            bg="white"
+        ).pack()
+
+    def do_login(self):
+        user = self.user_entry.get().strip()
+
+        if user == "":
+            messagebox.showerror("Error", "Please enter username.")
+            return
+
+        self.controller.login(user)
+
+
+# -------------------------------
+# MAIN PAGE WITH SIDEBAR
+# -------------------------------
+class MainPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent, bg="#eef2f7")
+        self.controller = controller
+
+        self.sidebar = tk.Frame(self, bg="#1f2937", width=220)
+        self.sidebar.pack(side="left", fill="y")
+
+        self.content = tk.Frame(self, bg="#eef2f7")
+        self.content.pack(side="right", fill="both", expand=True)
+
+        self.welcome = tk.Label(self.sidebar,
+                                text="",
+                                bg="#1f2937",
+                                fg="white",
+                                font=("Bahnschrift", 16, "bold"),
+                                justify="center")
+        self.welcome.pack(pady=20, padx=15)
+        
+        self.make_sidebar_button("Dashboard", self.show_dashboard)
+        self.make_sidebar_button("Booking", self.show_booking)
+        self.make_sidebar_button("Manage Bookings", self.show_manage)
+        self.make_sidebar_button("Search", self.show_search)
+        self.make_sidebar_button("Timetable", self.show_timetable)
+        self.make_sidebar_button("Logout", self.logout)
+
+        self.dashboard = Dashboard(self.content)
+        self.booking = BookingPage(self.content)
+        self.manage = ManageBookingsPage(self.content)
+        self.search = SearchPage(self.content)
+        self.timetable = TimetablePage(self.content)
+    
+        for frame in (self.dashboard, self.booking, self.manage, self.search, self.timetable):
+            frame.place(relwidth=1, relheight=1)
+
+        self.show_dashboard()
+#-------------------------------- Side Bar Complete -----------------------------
+    def make_sidebar_button(self, text, command):
+        btn = tk.Button(
+            self.sidebar,
+            text=text,
+            command=command,
+            bg="#275399",
+            fg="white",
+            activebackground="#2563eb",
+            activeforeground="white",
+            relief="flat",
+            bd=0,
+            font=("Bahnschrift", 11, "bold"),
+            cursor="hand2",
+            pady=12
+        )
+    
+        btn.pack(fill="x", padx=15, pady=6)
+        btn.bind("<Enter>", lambda e: btn.config(bg="#2563eb"))
+        btn.bind("<Leave>", lambda e: btn.config(bg="#374151"))
+
+    def update_welcome(self, username):
+        self.welcome.config(text=f"Welcome\n{username}")
+
+    def show_dashboard(self):
+        self.dashboard.tkraise()
+
+    def show_booking(self):
+        self.booking.tkraise()
+
+    def show_manage(self):
+        self.manage.load_bookings()
+        self.manage.tkraise()
+
+    def show_search(self):
+        self.search.tkraise()
+
+    def show_timetable(self):
+        self.timetable.tkraise()
+
+    def logout(self):
+        self.controller.show_frame(LoginPage)
+
+
+# -------------------------------
+# DASHBOARD
+# -------------------------------
+class Dashboard(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg="#eef2f7")
+
+        tk.Label(self,
+                 text="Dashboard",
+                 font=("Bahnshcrift", 22, "bold"),
+                 bg="#eef2f7").pack(pady=25)
+
+        cards = tk.Frame(self, bg="#eef2f7")
+        cards.pack()
+
+        self.make_card(cards, "Upcoming Bookings", "2")
+        self.make_card(cards, "Available Rooms Today", "14")
+        self.make_card(cards, "System Status", "Online")
+
+    def make_card(self, parent, title, value):
+        card = tk.Frame(parent, bg="white", width=220, height=130,
+                        bd=1, relief="solid")
+        card.pack(side="left", padx=15, pady=15)
+
+        tk.Label(card, text=title,
+                 font=("Bahnshcrift", 12),
+                 bg="white").pack(pady=15)
+
+        tk.Label(card, text=value,
+                 font=("Bahnshcrift", 22, "bold"),
+                 fg="#2563eb",
+                 bg="white").pack()
+
+
+# -------------------------------
+# BOOKING PAGE
+# -------------------------------
+class BookingPage(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg="#eef2f7")
+
+        tk.Label(self,
+                 text="Book a Resource",
+                 font=("Bahnshrift", 20, "bold"),
+                 bg="#eef2f7").pack(pady=20)
+
+        form = tk.Frame(self, bg="white", bd=1, relief="solid")
+        form.pack(padx=30, pady=10, fill="x")
+
+        self.make_label(form, "Resource Type")
+        self.resource = ttk.Combobox(form,
+                                     values=["Meeting Room",
+                                             "Computer Lab",
+                                             "Lecture Room"])
+        self.resource.pack(pady=5)
+
+        self.make_label(form, "Date (DD/MM/YYYY)")
+        self.date = ttk.Entry(form)
+        self.date.pack(pady=5)
+
+        self.make_label(form, "Time Slot")
+        self.time = ttk.Combobox(form,
+                                 values=["09:00",
+                                         "10:00",
+                                         "11:00",
+                                         "12:00",
+                                         "13:00",
+                                         "14:00"])
+        self.time.pack(pady=5)
+
+        self.make_label(form, "Attendees")
+        self.people = ttk.Entry(form)
+        self.people.pack(pady=5)
+
+        ttk.Button(form,
+                   text="Confirm Booking",
+                   command=self.book).pack(pady=20)
+
+    def make_label(self, parent, text):
+        tk.Label(parent, text=text,
+                 bg="white").pack(pady=(10, 0))
+
+    def book(self):
+        if self.resource.get() == "":
+            messagebox.showerror("Error", "Select a resource.")
+            return
+        user = self.master.master.controller.current_user
+        date = self.date.get()
+        time = self.time.get()
+        room = self.resource.get()
+        duration = self.people.get()
+
+        file_exists = os.path.isfile("bookings.csv")
+
+        with open("bookings.csv", "a", newline="") as file:
+            writer = csv.writer(file)
+
+            if not file_exists:
+                writer.writerow([
+                    "user_id",
+                    "date",
+                    "time",
+                    "room_type"
+                    "duration"
+                ])
+
+            writer.writerow([
+                user,
+                date,
+                time,
+                room,
+                duration
+            ])
+
+        messagebox.showinfo("Success",
+                            "Booking Confirmed!")
+
+
+# -------------------------------
+# SEARCH PAGE
+# -------------------------------
+class SearchPage(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg="#eef2f7")
+
+        tk.Label(self,
+                 text="Search Resources",
+                 font=("Bahnshrift", 20, "bold"),
+                 bg="#eef2f7").pack(pady=20)
+
+        top = tk.Frame(self, bg="#eef2f7")
+        top.pack()
+
+        self.search_box = ttk.Entry(top, width=40)
+        self.search_box.pack(side="left", padx=5)
+
+        ttk.Button(top,
+                   text="Search",
+                   command=self.search).pack(side="left")
+
+        self.results = tk.Listbox(self, width=80, height=20)
+        self.results.pack(pady=20)
+
+    def search(self):
+        query = self.search_box.get()
+
+        self.results.delete(0, tk.END)
+
+        sample = [
+            "Room A101 - Capacity 20",
+            "Computer Lab B204 - Capacity 30",
+            "Meeting Room C301 - Capacity 10"
+        ]
+
+        for item in sample:
+            if query.lower() in item.lower():
+                self.results.insert(tk.END, item)
+
+
+# -------------------------------
+# TIMETABLE PAGE
+# -------------------------------
+class TimetablePage(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg="#eef2f7")
+
+        tk.Label(self,
+                 text="Weekly Timetable",
+                 font=("Bahnshrift", 20, "bold"),
+                 bg="#eef2f7").pack(pady=20)
+
+        grid = tk.Frame(self, bg="white")
+        grid.pack(pady=10)
+
+        days = ["Time", "Mon", "Tue", "Wed", "Thu", "Fri"]
+
+        for col, day in enumerate(days):
+            tk.Label(grid,
+                     text=day,
+                     width=15,
+                     bg="#2563eb",
+                     fg="white").grid(row=0, column=col)
+
+        times = ["09:00", "10:00", "11:00", "12:00", "13:00"]
+
+        for row, time in enumerate(times, start=1):
+            tk.Label(grid,
+                     text=time,
+                     width=15,
+                     bg="#f3f4f6").grid(row=row, column=0)
+
+            for col in range(1, 6):
+                cell = tk.Label(grid,
+                                text="Available",
+                                width=15,
+                                height=2,
+                                bg="#bbf7d0")
+                cell.grid(row=row, column=col, padx=1, pady=1)
+
+
+# -------------------------------
+# RUN APP
+# -------------------------------
+if __name__ == "__main__":
+    app = UniSchedulerApp()
+    app.mainloop()
