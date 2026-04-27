@@ -40,7 +40,7 @@ class UniSchedulerApp(tk.Tk):
 
         self.frames = {}
 
-        for F in (LoginPage, MainPage):
+        for F in (LoginPage, RegisterPage, MainPage):
             frame = F(self.container, self)
             self.frames[F] = frame
             frame.place(relwidth=1, relheight=1)
@@ -104,6 +104,10 @@ class LoginPage(tk.Frame):
             fg="gray",
             bg="white"
         ).pack()
+        tk.Button(card,
+          text="Register New User",
+          command=lambda: controller.show_frame(RegisterPage)
+          ).pack(pady=5)
 
     def do_login(self):
         from auth import (
@@ -141,6 +145,62 @@ class LoginPage(tk.Frame):
         if login_user(username, hashed_password):
             self.controller.login(username)
 
+
+# -------------------------------
+# REGISTER PAGE
+# -------------------------------
+class RegisterPage(tk.Frame):
+    def __init__(self, parent, controller):
+        super().__init__(parent, bg="#eef2f7")
+        self.controller = controller
+
+        wrapper = tk.Frame(self, bg="#eef2f7")
+        wrapper.place(relx=0.5, rely=0.5, anchor="center")
+
+        ttk.Label(wrapper,
+                  text="Register User",
+                  style="Title.TLabel").pack(pady=20)
+
+        card = tk.Frame(wrapper, bg="white", bd=1, relief="solid")
+        card.pack(ipadx=25, ipady=25)
+
+        tk.Label(card, text="Full Name", bg="white").pack(anchor="w")
+        self.name_entry = ttk.Entry(card, width=35)
+        self.name_entry.pack(pady=5)
+
+        tk.Label(card, text="Username", bg="white").pack(anchor="w")
+        self.user_entry = ttk.Entry(card, width=35)
+        self.user_entry.pack(pady=5)
+
+        tk.Label(card, text="Password", bg="white").pack(anchor="w")
+        self.pass_entry = ttk.Entry(card, width=35, show="*")
+        self.pass_entry.pack(pady=5)
+
+        tk.Label(card, text="Role", bg="white").pack(anchor="w")
+        self.role = ttk.Combobox(card,
+                                 values=["Student", "Lecturer", "Admin"],
+                                 state="readonly",
+                                 width=32)
+        self.role.pack(pady=5)
+
+        tk.Button(card,
+                  text="Create User",
+                  command=self.register_user).pack(pady=10)
+
+        tk.Button(card,
+                  text="Back to Login",
+                  command=lambda: controller.show_frame(LoginPage)
+                  ).pack()
+
+    def register_user(self):
+        name = self.name_entry.get().strip()
+        username = self.user_entry.get().strip()
+        password = self.pass_entry.get().strip()
+        role = self.role.get()
+
+        if name == "" or username == "" or password == "" or role == "":
+            messagebox.showerror("Error", "Please complete all fields.")
+            return
 
 
 # -------------------------------
