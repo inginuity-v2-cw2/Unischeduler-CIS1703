@@ -1,9 +1,8 @@
-from multiprocessing.reduction import register
+import csv
 import tkinter as tk
 from tkinter import ttk, messagebox
-from datetime import datetime
-import uuid
-
+from datetime import datetime, time
+from __init__ import RESOURCE_TYPES, VALID_TIME_RANGE
 from auth import login_user
 
 # -------------------------------
@@ -115,7 +114,6 @@ class LoginPage(tk.Frame):
             hash_password,
             username_validation,
             password_validation,
-            register_user
         )
         import csv
 
@@ -129,21 +127,31 @@ class LoginPage(tk.Frame):
             messagebox.showerror("Error", "Invalid username or password.")
             return None
 
-
-        # -- Check if username in db -------------------------------
-        hashed_password, salt = hash_password(password)
-        register_user(username, hashed_password, salt)
-
+        # -- find stored hash for username --------------------------
         with open("users.csv", "r") as f:
+            hit = False
             reader = csv.reader(f)
             for row in reader:
                 # -- if exists extract uuid from db -----------------
                 if row[0] == username:
-                    hashed_password, salt = row[1], row[2]
-                    break
+                    stored_hash, salt = row[1], row[2]
 
-        if login_user(username, hashed_password):
-            self.controller.login(username)
+                    # returns (hash, salt), salt dumped
+                    hashed_password, _ = hash_password(password, salt)
+                    hit = True
+                    if hashed_password == stored_hash:
+                        self.controller.login(username)
+                    else:
+                        messagebox.showerror("Error", "Incorrect password.")
+                        return None
+
+
+            if not hit:
+                messagebox.showerror("Error", "Username not found.")
+                return None
+
+
+
 
 
 # -------------------------------
@@ -193,14 +201,37 @@ class RegisterPage(tk.Frame):
                   ).pack()
 
     def register_user(self):
+        from auth import (
+            generate_user_db,
+            hash_password,
+            username_validation,
+            password_validation,
+            register_user
+        )
+        import csv
+
         name = self.name_entry.get().strip()
         username = self.user_entry.get().strip()
         password = self.pass_entry.get().strip()
         role = self.role.get()
 
-        if name == "" or username == "" or password == "" or role == "":
-            messagebox.showerror("Error", "Please complete all fields.")
-            return
+        if not (username_validation(username)) or not(password_validation(password)):
+            messagebox.showerror("Error", "Invalid username or password.")
+            return None
+
+        # -- Check if username in db --------------------------------
+        with open("users.csv", "r") as f:
+            reader = csv.reader(f)
+            for row in reader:
+                # -- if exists raise error --------------------------
+                if row[0] == username:
+                    messagebox.showerror("Error", "Username already exists.")
+                    return None
+
+        hashed_password, salt = hash_password(password)
+        register_user(username, hashed_password, salt)
+        messagebox.showinfo("Success",
+                            "User Registered Successfully.")
 
 
 # -------------------------------
@@ -321,9 +352,7 @@ class BookingPage(tk.Frame):
 
         self.make_label(form, "Resource Type")
         self.resource = ttk.Combobox(form,
-                                     values=["Meeting Room",
-                                             "Computer Lab",
-                                             "Lecture Room"])
+                                     values=RESOURCE_TYPES)
         self.resource.pack(pady=5)
 
         self.make_label(form, "Date (DD/MM/YYYY)")
@@ -353,12 +382,179 @@ class BookingPage(tk.Frame):
                  bg="white").pack(pady=(10, 0))
 
     def book(self):
+        import os
+        from datetime import datetime, time
+
+
         if self.resource.get() == "":
             messagebox.showerror("Error", "Select a resource.")
             return
+        user = self.master.master.controller.current_user
+        date = self.date.get()
+        time = self.time.get()
+        room = self.resource.get()
+        attendees = self.people.get()
+
+        # == sanity checks ==========================================
+        # -- check date --
+        try:
+            submitted_date = datetime.strptime(date, "%d/%m/%Y")
+        except ValueError:
+            messagebox.showerror("Error", "Invalid date format. Use DD/MM/YYYY.")
+            return None
+        if submitted_date < datetime.now():
+            messagebox.showerror("Error", "Cannot book a past date.")
+            return None
+
+
+        # -- check time --
+        try:
+            datetime.strptime(time, "%H:00")
+        except ValueError:
+            messagebox.showerror("Error", "Invalid time format. Use HH:00.")
+            return None
+        start, end = VALID_TIME_RANGE
+        if not (start <= int(time[:2]) <= end):
+            messagebox.showerror("Error", f"Time must be between {start}:00 and {end}:00.")
+            return None
+
+        # -- check resources --
+        if room not in RESOURCE_TYPES:
+            messagebox.showerror("Error", "Invalid resource.")
+            return None
+
+
+        file_exists = os.path.isfile("bookings.csv")
+
+        with open("bookings.csv", "a", newline="") as file:
+            writer = csv.writer(file)
+
+            if not file_exists:
+                writer.writerow([
+                    "user_id",
+                    "date",
+                    "time",
+                    "room_type",
+                    "attendees"
+                ])
+
+            writer.writerow([
+                user,
+                date,
+                time,
+                room,
+                attendees
+            ])
 
         messagebox.showinfo("Success",
                             "Booking Confirmed!")
+
+class ManageBookingsPage(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg = "#eef2f7")
+
+        tk.Label(
+            self,
+            text="Manage Bookings",
+            font=("Bahnschrift", 20, "bold"),
+            bg="#eef2f7"
+        ).pack(pady=20)
+
+        top = tk.Frame(self, bg="#eef2f7")
+        top.pack()
+
+        self.search_box = ttk.Entry(top, width=30)
+        self.search_box.pack(side="left", padx=5)
+
+        ttk.Button(
+            top,
+            text="Search User",
+            command=self.search_bookings
+        ).pack(side="left",padx=5)
+
+        ttk.Button(
+            top,
+            text="Refresh",
+            command=self.load_bookings
+        ).pack(side="left",padx=5)
+
+        self.tree = ttk.Treeview(
+            self,
+            columns=("user", "date", "time", "room", "duration"),
+            show="headings",
+            height=18
+        )
+
+        self.tree.heading("user", text="User ID")
+        self.tree.heading("date", text="Date")
+        self.tree.heading("time", text="Time")
+        self.tree.heading("room", text="Room")
+        self.tree.heading("duration", text="Duration")
+
+        self.tree.pack(fill="both", expand=True, padx=20, pady=20)
+
+        ttk.Button(
+            self,
+            text="Delete Selected",
+            command=self.delete_booking
+        ).pack(pady=10)
+
+    def load_bookings(self):
+        import csv
+        self.tree.delete(*self.tree.get_children())
+
+        try:
+            with open("bookings.csv", "r") as file:
+                reader = csv.reader(file)
+                next(reader)
+
+                for row in reader:
+                    self.tree.insert("", tk.END, values=row)
+
+        except:
+            pass
+
+    def search_bookings(self):
+        query = self.search_box.get().lower()
+
+        self.tree.delete(*self.tree.get_children())
+
+        try:
+            with open("bookings.csv", "r") as file:
+                reader = csv.reader(file)
+                next(reader)
+
+                for row in reader:
+                    if query in row[0].lower():
+                        self.tree.insert("", tk.END, values=row)
+
+        except:
+            pass
+
+    def delete_booking(self):
+        selected = self.tree.selection()
+
+        if not selected:
+            return
+
+        item = self.tree.item(selected[0])["values"]
+
+        rows = []
+
+        with open("bookings.csv", "r") as file:
+            reader = csv.reader(file)
+            header = next(reader)
+
+            for row in reader:
+                if row != list(map(str, item)):
+                    rows.append(row)
+
+        with open("bookings.csv", "w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(header)
+            writer.writerows(rows)
+
+        self.load_bookings()
 
 
 # -------------------------------
