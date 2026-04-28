@@ -309,7 +309,7 @@ class BookingPage(tk.Frame):
                     "user_id",
                     "date",
                     "time",
-                    "room_type"
+                    "room_type",
                     "duration"
                 ])
 
@@ -324,6 +324,111 @@ class BookingPage(tk.Frame):
         messagebox.showinfo("Success",
                             "Booking Confirmed!")
 
+class ManageBookingsPage(tk.Frame):
+    def __init__(self, parent):
+        super().__init__(parent, bg = "#eef2f7")
+
+        tk.Label(
+            self,
+            text="Manage Bookings",
+            font=("Bahnschrift", 20, "bold"),
+            bg="#eef2f7"
+        ).pack(pady=20)
+
+        top = tk.Frame(self, bg="#eef2f7")
+        top.pack()
+
+        self.search_box = ttk.Entry(top, width=30)
+        self.search_box.pack(side="left", padx=5)
+
+        ttk.Button(
+            top,
+            text="Search User",
+            command=self.search_bookings
+        ).pack(side="left",padx=5)
+
+        ttk.Button(
+            top,
+            text="Refresh",
+            command=self.load_bookings
+        ).pack(side="left",padx=5)
+
+        self.tree = ttk.Treeview(
+            self,
+            columns=("user", "date", "time", "room", "duration"),
+            show="headings",
+            height=18
+        )
+
+        self.tree.heading("user", text="User ID")
+        self.tree.heading("date", text="Date")
+        self.tree.heading("time", text="Time")
+        self.tree.heading("room", text="Room")
+        self.tree.heading("duration", text="Duration")
+
+        self.tree.pack(fill="both", expand=True, padx=20, pady=20)
+
+        ttk.Button(
+            self,
+            text="Delete Selected",
+            command=self.delete_booking
+        ).pack(pady=10)
+
+    def load_bookings(self):
+        self.tree.delete(*self.tree.get_children())
+
+        try:
+            with open("bookings.csv", "r") as file:
+                reader = csv.reader(file)
+                next(reader)
+            
+                for row in reader:
+                    self.tree.insert("", tk.END, values=row)
+                
+        except:
+            pass
+
+    def search_bookings(self):
+        query = self.search_box.get().lower()
+
+        self.tree.delete(*self.tree.get_children())
+
+        try:
+            with open("bookings.csv", "r") as file:
+                reader = csv.reader(file)
+                next(reader)
+
+                for row in reader:
+                    if query in row[0].lower():
+                        self.tree.insert("", tk.END, values=row)
+
+        except:
+            pass
+
+    def delete_booking(self):
+        selected = self.tree.selection()
+
+        if not selected:
+            return
+        
+        item = self.tree.item(selected[0])["values"]
+
+        rows = []
+
+        with open("bookings.csv", "r") as file:
+            reader = csv.reader(file)
+            header = next(reader)
+
+            for row in reader:
+                if row != list(map(str, item)):
+                    rows.append(row)
+
+        with open("bookings.csv", "w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(header)
+            writer.writerows(rows)
+
+        self.load_bookings()
 
 # -------------------------------
 # SEARCH PAGE
