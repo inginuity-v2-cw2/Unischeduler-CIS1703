@@ -332,11 +332,9 @@ class Dashboard(tk.Frame):
         cards = tk.Frame(self, bg="#eef2f7")
         cards.pack()
 
-        available_rooms = ""
         upcoming_bookings = ""
 
         self.make_card(cards, "Upcoming Bookings", upcoming_bookings)
-        self.make_card(cards, "Available Rooms Today", available_rooms)
         self.make_card(cards, "System Status", "Online")
 
         tk.Label(
