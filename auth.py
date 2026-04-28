@@ -58,12 +58,13 @@ def register_user(
     salt: str) -> None:
     """Register a new user with the given username and password."""
 
+    generate_user_db()
     # -- check user crendentials in the database --------------------
     exists = False
     with open("users.csv", "r") as f:
         reader = csv.reader(f)
         for row in reader:
-            if row[0] == username:
+            if row[1] == username:
                 exists = True
 
     if exists:
@@ -72,7 +73,7 @@ def register_user(
     # -- write new user to the database -----------------------------
     with open("users.csv", "a", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow([username, hashed_password, salt])
+        writer.writerow([name, username, role, hashed_password, salt])
     return None
 
 

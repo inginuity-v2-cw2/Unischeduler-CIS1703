@@ -1,10 +1,8 @@
-from ast import Try
 import csv
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime, time
 from __init__ import RESOURCE_TYPES, VALID_TIME_RANGE, RESOURCE_CAPACITY
-from auth import login_user
 
 # -------------------------------
 # MAIN APP
@@ -134,8 +132,8 @@ class LoginPage(tk.Frame):
             reader = csv.reader(f)
             for row in reader:
                 # -- if exists extract uuid from db -----------------
-                if row[0] == username:
-                    stored_hash, salt = row[1], row[2]
+                if row[1] == username:
+                    stored_hash, salt = row[-2], row[-1]
 
                     # returns (hash, salt), salt dumped
                     hashed_password, _ = hash_password(password, salt)
@@ -206,7 +204,8 @@ class RegisterPage(tk.Frame):
             hash_password,
             username_validation,
             password_validation,
-            register_user
+            register_user,
+            generate_user_db
         )
         import csv
 
@@ -219,12 +218,14 @@ class RegisterPage(tk.Frame):
             messagebox.showerror("Error", "Invalid username or password.")
             return None
 
+        generate_user_db()
+
         # -- Check if username in db --------------------------------
         with open("users.csv", "r") as f:
             reader = csv.reader(f)
             for row in reader:
                 # -- if exists raise error --------------------------
-                if row[0] == username:
+                if row[1] == username:
                     messagebox.showerror("Error", "Username already exists.")
                     return None
 
@@ -265,7 +266,7 @@ class MainPage(tk.Frame):
 
         self.dashboard = Dashboard(self.content)
         self.booking = BookingPage(self.content)
-        self.manage = ManageBookingsPage(self.content)
+        self.manage = ManageBookingsPage(self.content, self.controller)
         self.search = SearchPage(self.content)
         self.timetable = TimetablePage(self.content)
 
@@ -484,7 +485,7 @@ class BookingPage(tk.Frame):
                             "Booking Confirmed!")
 
 class ManageBookingsPage(tk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, controller):
         super().__init__(parent, bg = "#eef2f7")
 
         tk.Label(
@@ -569,7 +570,19 @@ class ManageBookingsPage(tk.Frame):
         selected = self.tree.selection()
 
         if not selected:
-            return
+            return None
+
+        # -- check user credentials ---------------------------------
+        user = self.master.master.controller.current_user
+
+        with open("users.csv", "r") as file:
+            reader = csv.reader(file)
+            next(reader)
+            for row in reader:
+                if row[0] == user:
+                    if row[2] != "admin":
+                        messagebox.showerror("Error", "You do not have permission to delete bookings.")
+                        return None
 
         item = self.tree.item(selected[0])["values"]
 
@@ -587,6 +600,8 @@ class ManageBookingsPage(tk.Frame):
             writer = csv.writer(file)
             writer.writerow(header)
             writer.writerows(rows)
+
+        messagebox.showinfo("Success", "Booking deleted successfully.")
 
         self.load_bookings()
 
