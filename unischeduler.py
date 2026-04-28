@@ -2,7 +2,7 @@ import csv
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime
-
+from __init__ import RESOURCE_TYPES
 from auth import login_user
 
 # -------------------------------
@@ -114,7 +114,6 @@ class LoginPage(tk.Frame):
             hash_password,
             username_validation,
             password_validation,
-            register_user
         )
         import csv
 
@@ -353,9 +352,7 @@ class BookingPage(tk.Frame):
 
         self.make_label(form, "Resource Type")
         self.resource = ttk.Combobox(form,
-                                     values=["Meeting Room",
-                                             "Computer Lab",
-                                             "Lecture Room"])
+                                     values=RESOURCE_TYPES)
         self.resource.pack(pady=5)
 
         self.make_label(form, "Date (DD/MM/YYYY)")
@@ -395,7 +392,28 @@ class BookingPage(tk.Frame):
         date = self.date.get()
         time = self.time.get()
         room = self.resource.get()
-        duration = self.people.get()
+        attendees = self.people.get()
+
+        # == sanity checks ==========================================
+        # -- check date --
+        try:
+            datetime.strptime(date, "%d/%m/%Y")
+        except ValueError:
+            messagebox.showerror("Error", "Invalid date format. Use DD/MM/YYYY.")
+            return None
+
+        # -- check time --
+        try:
+            datetime.strptime(time, "%H:00")
+        except ValueError:
+            messagebox.showerror("Error", "Invalid time format. Use HH:00.")
+            return None
+
+        # -- check resources --
+        if room not in RESOURCE_TYPES:
+            messagebox.showerror("Error", "Invalid resource.")
+            return None
+
 
         file_exists = os.path.isfile("bookings.csv")
 
@@ -408,7 +426,7 @@ class BookingPage(tk.Frame):
                     "date",
                     "time",
                     "room_type",
-                    "duration"
+                    "attendees"
                 ])
 
             writer.writerow([
@@ -416,7 +434,7 @@ class BookingPage(tk.Frame):
                 date,
                 time,
                 room,
-                duration
+                attendees
             ])
 
         messagebox.showinfo("Success",
