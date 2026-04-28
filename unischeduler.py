@@ -264,7 +264,7 @@ class MainPage(tk.Frame):
         self.make_sidebar_button("Timetable", self.show_timetable)
         self.make_sidebar_button("Logout", self.logout)
 
-        self.dashboard = Dashboard(self.content)
+        self.dashboard = Dashboard(self.content, self.controller)
         self.booking = BookingPage(self.content)
         self.manage = ManageBookingsPage(self.content, self.controller)
         self.search = SearchPage(self.content)
@@ -289,6 +289,7 @@ class MainPage(tk.Frame):
         self.welcome.config(text=f"Welcome\n{username}")
 
     def show_dashboard(self):
+        self.dashboard.load_user_bookings()
         self.dashboard.tkraise()
 
     def show_booking(self):
@@ -312,8 +313,9 @@ class MainPage(tk.Frame):
 # DASHBOARD
 # -------------------------------
 class Dashboard(tk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, controller):
         super().__init__(parent, bg="#eef2f7")
+        self.controller = controller
 
         tk.Label(self,
                  text="Dashboard",
@@ -330,6 +332,33 @@ class Dashboard(tk.Frame):
         self.make_card(cards, "Available Rooms Today", available_rooms)
         self.make_card(cards, "System Status", "Online")
 
+        tk.Label(
+            self,
+            text="My Bookings",
+            font=("Bahnschrift", 14, "bold"),
+            bg="#eef2f7"
+        ).pack(pady=15)
+
+        self.tree = ttk.Treeview(
+            self,
+            columns=("date", "time", "room", "attendees"),
+            show="headings",
+            height=6
+        )
+
+        self.tree.heading("date", text="Date")
+        self.tree.heading("time", text="Time")
+        self.tree.heading("room", text="Room")
+        self.tree.heading("attendees", text="Attendees")
+
+        self.tree.pack(pady=10)
+
+        ttk.Button(
+            self,
+            text="Delete Selected",
+            command=self.delete_booking
+        ).pack()
+
     def make_card(self, parent, title, value):
         card = tk.Frame(parent, bg="white", width=220, height=130,
                         bd=1, relief="solid")
@@ -339,12 +368,62 @@ class Dashboard(tk.Frame):
                  font=("Bahnshcrift", 12),
                  bg="white").pack(pady=15)
 
-        tk.Label(card, text=value,
+        label = tk.Label(card, text=value,
                  font=("Bahnshcrift", 22, "bold"),
                  fg="#2563eb",
-                 bg="white").pack()
+                 bg="white")
+        label.pack()
 
+        if title == "Upcoming Bookings":
+            self.booking_label = label
 
+    def load_user_bookings(self):
+        self.tree.delete(*self.tree.get_children())
+
+        user = self.controller.current_user
+        count = 0
+
+        try:
+            with open("bookings.csv", "r") as file:
+                reader = csv.reader(file)
+                next(reader)
+
+                for row in reader:
+                    if row[0] == user:
+                        self.tree.insert("", tk.END,values = (row[1], row[2], row[3], row[4]))
+                        count += 1
+
+        except:
+            pass
+
+        self.booking_label.config(text=str(count))
+
+    def delete_booking(self):
+        selected = self.tree.selection()
+
+        if not selected:
+            return
+        
+        item = self.tree.item(selected[0])["values"]
+        user = self.controller.current_user
+
+        rows = []
+
+        with open("bookings.csv", "r") as file:
+            reader = csv.reader(file)
+            header = next(reader)
+
+            for row in reader:
+                if row[0] == user and row[1:] == list(map(str, item)):
+                    continue
+                rows.append(row)
+
+        with open("bookings.csv", "w", newline="") as file:
+            writer = csv.writer(file)
+            writer.writerow(header)
+            writer.writerows(rows)
+
+        self.load_user_bookings()
 # -------------------------------
 # BOOKING PAGE
 # -------------------------------
