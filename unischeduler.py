@@ -366,7 +366,7 @@ class BookingPage(tk.Frame):
                                          "11:00",
                                          "12:00",
                                          "13:00",
-                                         "14:00"
+                                         "14:00",
                                          "15:00",
                                          "16:00",
                                          "17:00"])
@@ -399,7 +399,9 @@ class BookingPage(tk.Frame):
         attendees = self.people.get()
 
         # == sanity checks ==========================================
-        # -- check date --
+        # Reject erronious form inputs and checks for duplicate bookings
+
+        # -- check date ---------------------------------------------
         try:
             submitted_date = datetime.strptime(date, "%d/%m/%Y")
         except ValueError:
@@ -410,7 +412,7 @@ class BookingPage(tk.Frame):
             return None
 
 
-        # -- check time --
+        # -- check time ---------------------------------------------
         try:
             datetime.strptime(time, "%H:00")
         except ValueError:
@@ -421,18 +423,16 @@ class BookingPage(tk.Frame):
             messagebox.showerror("Error", f"Time must be between {start}:00 and {end}:00.")
             return None
 
-        # -- check resources --
+        # -- check resources ----------------------------------------
         if room not in RESOURCE_TYPES:
             messagebox.showerror("Error", "Invalid resource.")
             return None
 
 
-        file_exists = os.path.isfile("bookings.csv")
-
-        with open("bookings.csv", "a", newline="") as file:
-            writer = csv.writer(file)
-
-            if not file_exists:
+        # -- Initialize booking DB if non existant -----------------
+        if not os.path.isfile("bookings.csv"):
+            with open("bookings.csv", "w", newline="") as file:
+                writer = csv.writer(file)
                 writer.writerow([
                     "user_id",
                     "date",
@@ -441,6 +441,17 @@ class BookingPage(tk.Frame):
                     "attendees"
                 ])
 
+        # -- check for double bookings
+        with open("bookings.csv", "r", newline="") as file:
+            reader = csv.reader(file)
+            for row in reader:
+                if row[0] == user and row[1] == date and row[2] == time and row[3] == room:
+                    messagebox.showerror("Error", "Double booking detected.")
+                    return None
+
+        # -- add booking to DB -------------------------------------
+        with open("bookings.csv", "a", newline="") as file:
+            writer = csv.writer(file)
             writer.writerow([
                 user,
                 date,
