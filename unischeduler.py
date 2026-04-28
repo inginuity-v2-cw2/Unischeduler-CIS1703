@@ -555,7 +555,7 @@ class BookingPage(tk.Frame):
         with open("bookings.csv", "r", newline="") as file:
             reader = csv.reader(file)
             for row in reader:
-                if row[0] == user and row[1] == date and row[2] == time_slot and row[3] == room:
+                if row[1] == date and row[2] == time_slot and row[3] == room:
                     messagebox.showerror("Error", "Double booking detected.")
                     return None
 
