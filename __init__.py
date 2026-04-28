@@ -2,6 +2,8 @@ RESOURCE_TYPES = ["Meeting Room",
                   "Computer Lab",
                   "Lecture Room"]
 
+ROLE_TYPES = ["admin", "student", "lecturer"]
+
 RESOURCE_CAPACITY = {
     "Meeting Room": 10,
     "Computer Lab": 30,

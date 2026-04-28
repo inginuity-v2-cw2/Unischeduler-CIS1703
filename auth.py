@@ -17,7 +17,7 @@ def generate_user_db() -> None:
     except FileNotFoundError:
         # -- create new file ----------------------------------------
         with open("users.csv", "w", newline="") as f:
-            fields = ["username", "hashed_password", "uuid_salt"]
+            fields = ["name", "username", "role", "hashed_password", "uuid_salt"]
             writer = csv.writer(f)
             writer.writerow(fields)
     return None
@@ -50,9 +50,13 @@ def hash_password(password: str, salt: str=str(uuid.uuid4())) -> tuple[str, str]
     ).hexdigest()
     return hashed_password, salt
 
-def register_user(username: str, hashed_password: str, salt: str) -> None:
+def register_user(
+    name: str,
+    username: str,
+    role: str,
+    hashed_password: str,
+    salt: str) -> None:
     """Register a new user with the given username and password."""
-
 
     # -- check user crendentials in the database --------------------
     exists = False

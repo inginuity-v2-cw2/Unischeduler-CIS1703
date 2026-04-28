@@ -203,7 +203,6 @@ class RegisterPage(tk.Frame):
 
     def register_user(self):
         from auth import (
-            generate_user_db,
             hash_password,
             username_validation,
             password_validation,
@@ -230,7 +229,7 @@ class RegisterPage(tk.Frame):
                     return None
 
         hashed_password, salt = hash_password(password)
-        register_user(username, hashed_password, salt)
+        register_user(name, username, role, hashed_password, salt)
         messagebox.showinfo("Success",
                             "User Registered Successfully.")
 
@@ -259,16 +258,18 @@ class MainPage(tk.Frame):
 
         self.make_sidebar_button("Dashboard", self.show_dashboard)
         self.make_sidebar_button("Booking", self.show_booking)
+        self.make_sidebar_button("Manage Bookings", self.show_manage)
         self.make_sidebar_button("Search", self.show_search)
         self.make_sidebar_button("Timetable", self.show_timetable)
         self.make_sidebar_button("Logout", self.logout)
 
         self.dashboard = Dashboard(self.content)
         self.booking = BookingPage(self.content)
+        self.manage = ManageBookingsPage(self.content)
         self.search = SearchPage(self.content)
         self.timetable = TimetablePage(self.content)
 
-        for frame in (self.dashboard, self.booking, self.search, self.timetable):
+        for frame in (self.dashboard, self.booking, self.manage, self.search, self.timetable):
             frame.place(relwidth=1, relheight=1)
 
         self.show_dashboard()
@@ -291,6 +292,10 @@ class MainPage(tk.Frame):
 
     def show_booking(self):
         self.booking.tkraise()
+
+    def show_manage(self):
+        self.manage.load_bookings()
+        self.manage.tkraise()
 
     def show_search(self):
         self.search.tkraise()
@@ -317,8 +322,11 @@ class Dashboard(tk.Frame):
         cards = tk.Frame(self, bg="#eef2f7")
         cards.pack()
 
-        self.make_card(cards, "Upcoming Bookings", "2")
-        self.make_card(cards, "Available Rooms Today", "14")
+        available_rooms = ""
+        upcoming_bookings = ""
+
+        self.make_card(cards, "Upcoming Bookings", upcoming_bookings)
+        self.make_card(cards, "Available Rooms Today", available_rooms)
         self.make_card(cards, "System Status", "Online")
 
     def make_card(self, parent, title, value):
@@ -395,7 +403,7 @@ class BookingPage(tk.Frame):
             return
         user = self.master.master.controller.current_user
         date = self.date.get()
-        time = self.time.get()
+        time_slot = self.time.get()
         room = self.resource.get()
         attendees = self.people.get().strip()
 
@@ -415,12 +423,12 @@ class BookingPage(tk.Frame):
 
         # -- check time ---------------------------------------------
         try:
-            datetime.strptime(time, "%H:00")
+            datetime.strptime(time_slot, "%H:00")
         except ValueError:
             messagebox.showerror("Error", "Invalid time format. Use HH:00.")
             return None
         start, end = VALID_TIME_RANGE
-        if not (start <= int(time[:2]) <= end):
+        if not (start <= int(time_slot[:2]) <= end):
             messagebox.showerror("Error", f"Time must be between {start}:00 and {end}:00.")
             return None
 
@@ -457,7 +465,7 @@ class BookingPage(tk.Frame):
         with open("bookings.csv", "r", newline="") as file:
             reader = csv.reader(file)
             for row in reader:
-                if row[0] == user and row[1] == date and row[2] == time and row[3] == room:
+                if row[0] == user and row[1] == date and row[2] == time_slot and row[3] == room:
                     messagebox.showerror("Error", "Double booking detected.")
                     return None
 
@@ -467,7 +475,7 @@ class BookingPage(tk.Frame):
             writer.writerow([
                 user,
                 date,
-                time,
+                time_slot,
                 room,
                 attendees
             ])
@@ -506,7 +514,7 @@ class ManageBookingsPage(tk.Frame):
 
         self.tree = ttk.Treeview(
             self,
-            columns=("user", "date", "time", "room", "duration"),
+            columns=("user", "date", "time", "room", "attendees"),
             show="headings",
             height=18
         )
@@ -515,7 +523,7 @@ class ManageBookingsPage(tk.Frame):
         self.tree.heading("date", text="Date")
         self.tree.heading("time", text="Time")
         self.tree.heading("room", text="Room")
-        self.tree.heading("duration", text="Duration")
+        self.tree.heading("attendees", text="Attendees")
 
         self.tree.pack(fill="both", expand=True, padx=20, pady=20)
 
