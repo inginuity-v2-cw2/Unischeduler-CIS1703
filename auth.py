@@ -43,8 +43,10 @@ def password_validation(password: str) -> bool:
         return False
     return True
 
-def hash_password(password: str, salt: str=str(uuid.uuid4())) -> tuple[str, str]:
+def hash_password(password: str, salt: str="") -> tuple[str, str]:
     """Returns a tuple of the hashed password and the salt used to hash it."""
+    if not salt:
+        salt = str(uuid.uuid4())
     hashed_password = hashlib.sha256(
         password.encode() + salt.encode()
     ).hexdigest()
@@ -103,7 +105,7 @@ def login_user(username: str, hashed_password: str) -> bool:
     with open("users.csv", "r") as f:
         reader = csv.reader(f)
         for row in reader:
-            if row[0] == username:
-                if hashed_password == row[1]:
+            if row[1] == username:
+                if hashed_password == row[-2]:
                     return True
     return False
