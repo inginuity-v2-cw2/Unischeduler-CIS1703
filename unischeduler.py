@@ -366,7 +366,10 @@ class BookingPage(tk.Frame):
                                          "11:00",
                                          "12:00",
                                          "13:00",
-                                         "14:00"])
+                                         "14:00"
+                                         "15:00",
+                                         "16:00",
+                                         "17:00"])
         self.time.pack(pady=5)
 
         self.make_label(form, "Attendees")
@@ -622,7 +625,7 @@ class TimetablePage(tk.Frame):
                      bg="#2563eb",
                      fg="white").grid(row=0, column=col)
 
-        times = ["09:00", "10:00", "11:00", "12:00", "13:00"]
+        times = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]
 
         for row, time in enumerate(times, start=1):
             tk.Label(grid,
