@@ -261,16 +261,16 @@ class MainPage(tk.Frame):
         self.make_sidebar_button("Booking", self.show_booking)
         self.make_sidebar_button("Manage Bookings", self.show_manage)
         self.make_sidebar_button("Search", self.show_search)
-        self.make_sidebar_button("Timetable", self.show_timetable)
+        # self.make_sidebar_button("Timetable", self.show_timetable)
         self.make_sidebar_button("Logout", self.logout)
 
         self.dashboard = Dashboard(self.content, self.controller)
         self.booking = BookingPage(self.content)
         self.manage = ManageBookingsPage(self.content, self.controller)
         self.search = SearchPage(self.content)
-        self.timetable = TimetablePage(self.content)
+        # self.timetable = TimetablePage(self.content)
 
-        for frame in (self.dashboard, self.booking, self.manage, self.search, self.timetable):
+        for frame in (self.dashboard, self.booking, self.manage, self.search, ):
             frame.place(relwidth=1, relheight=1)
 
         self.show_dashboard()
@@ -302,8 +302,8 @@ class MainPage(tk.Frame):
     def show_search(self):
         self.search.tkraise()
 
-    def show_timetable(self):
-        self.timetable.tkraise()
+    # def show_timetable(self):
+    #     self.timetable.tkraise()
 
     def logout(self):
         self.controller.show_frame(LoginPage)
@@ -403,7 +403,7 @@ class Dashboard(tk.Frame):
 
         if not selected:
             return
-        
+
         item = self.tree.item(selected[0])["values"]
         user = self.controller.current_user
 
@@ -726,45 +726,45 @@ class SearchPage(tk.Frame):
                 self.results.insert(tk.END, item)
 
 
-# -------------------------------
-# TIMETABLE PAGE
-# -------------------------------
-class TimetablePage(tk.Frame):
-    def __init__(self, parent):
-        super().__init__(parent, bg="#eef2f7")
+# # -------------------------------
+# # TIMETABLE PAGE
+# # -------------------------------
+# class TimetablePage(tk.Frame):
+#     def __init__(self, parent):
+#         super().__init__(parent, bg="#eef2f7")
 
-        tk.Label(self,
-                 text="Weekly Timetable",
-                 font=("Bahnshrift", 20, "bold"),
-                 bg="#eef2f7").pack(pady=20)
+#         tk.Label(self,
+#                  text="Weekly Timetable",
+#                  font=("Bahnshrift", 20, "bold"),
+#                  bg="#eef2f7").pack(pady=20)
 
-        grid = tk.Frame(self, bg="white")
-        grid.pack(pady=10)
+#         grid = tk.Frame(self, bg="white")
+#         grid.pack(pady=10)
 
-        days = ["Time", "Mon", "Tue", "Wed", "Thu", "Fri"]
+#         days = ["Time", "Mon", "Tue", "Wed", "Thu", "Fri"]
 
-        for col, day in enumerate(days):
-            tk.Label(grid,
-                     text=day,
-                     width=15,
-                     bg="#2563eb",
-                     fg="white").grid(row=0, column=col)
+#         for col, day in enumerate(days):
+#             tk.Label(grid,
+#                      text=day,
+#                      width=15,
+#                      bg="#2563eb",
+#                      fg="white").grid(row=0, column=col)
 
-        times = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]
+#         times = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]
 
-        for row, time in enumerate(times, start=1):
-            tk.Label(grid,
-                     text=time,
-                     width=15,
-                     bg="#f3f4f6").grid(row=row, column=0)
+#         for row, time in enumerate(times, start=1):
+#             tk.Label(grid,
+#                      text=time,
+#                      width=15,
+#                      bg="#f3f4f6").grid(row=row, column=0)
 
-            for col in range(1, 6):
-                cell = tk.Label(grid,
-                                text="Available",
-                                width=15,
-                                height=2,
-                                bg="#bbf7d0")
-                cell.grid(row=row, column=col, padx=1, pady=1)
+#             for col in range(1, 6):
+#                 cell = tk.Label(grid,
+#                                 text="Available",
+#                                 width=15,
+#                                 height=2,
+#                                 bg="#bbf7d0")
+#                 cell.grid(row=row, column=col, padx=1, pady=1)
 
 
 # -------------------------------
