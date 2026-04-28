@@ -2,8 +2,7 @@ import csv
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime, time
-from __init__ import RESOURCE_TYPES, VALID_TIME_RANGE
-from auth import login_user
+from __init__ import RESOURCE_TYPES, VALID_TIME_RANGE, RESOURCE_CAPACITY
 
 # -------------------------------
 # MAIN APP
@@ -133,8 +132,8 @@ class LoginPage(tk.Frame):
             reader = csv.reader(f)
             for row in reader:
                 # -- if exists extract uuid from db -----------------
-                if row[0] == username:
-                    stored_hash, salt = row[1], row[2]
+                if row[1] == username:
+                    stored_hash, salt = row[-2], row[-1]
 
                     # returns (hash, salt), salt dumped
                     hashed_password, _ = hash_password(password, salt)
@@ -202,11 +201,11 @@ class RegisterPage(tk.Frame):
 
     def register_user(self):
         from auth import (
-            generate_user_db,
             hash_password,
             username_validation,
             password_validation,
-            register_user
+            register_user,
+            generate_user_db
         )
         import csv
 
@@ -219,17 +218,19 @@ class RegisterPage(tk.Frame):
             messagebox.showerror("Error", "Invalid username or password.")
             return None
 
+        generate_user_db()
+
         # -- Check if username in db --------------------------------
         with open("users.csv", "r") as f:
             reader = csv.reader(f)
             for row in reader:
                 # -- if exists raise error --------------------------
-                if row[0] == username:
+                if row[1] == username:
                     messagebox.showerror("Error", "Username already exists.")
                     return None
 
         hashed_password, salt = hash_password(password)
-        register_user(username, hashed_password, salt)
+        register_user(name, username, role, hashed_password, salt)
         messagebox.showinfo("Success",
                             "User Registered Successfully.")
 
@@ -258,16 +259,18 @@ class MainPage(tk.Frame):
 
         self.make_sidebar_button("Dashboard", self.show_dashboard)
         self.make_sidebar_button("Booking", self.show_booking)
+        self.make_sidebar_button("Manage Bookings", self.show_manage)
         self.make_sidebar_button("Search", self.show_search)
         self.make_sidebar_button("Timetable", self.show_timetable)
         self.make_sidebar_button("Logout", self.logout)
 
         self.dashboard = Dashboard(self.content)
         self.booking = BookingPage(self.content)
+        self.manage = ManageBookingsPage(self.content, self.controller)
         self.search = SearchPage(self.content)
         self.timetable = TimetablePage(self.content)
 
-        for frame in (self.dashboard, self.booking, self.search, self.timetable):
+        for frame in (self.dashboard, self.booking, self.manage, self.search, self.timetable):
             frame.place(relwidth=1, relheight=1)
 
         self.show_dashboard()
@@ -290,6 +293,10 @@ class MainPage(tk.Frame):
 
     def show_booking(self):
         self.booking.tkraise()
+
+    def show_manage(self):
+        self.manage.load_bookings()
+        self.manage.tkraise()
 
     def show_search(self):
         self.search.tkraise()
@@ -316,8 +323,11 @@ class Dashboard(tk.Frame):
         cards = tk.Frame(self, bg="#eef2f7")
         cards.pack()
 
-        self.make_card(cards, "Upcoming Bookings", "2")
-        self.make_card(cards, "Available Rooms Today", "14")
+        available_rooms = ""
+        upcoming_bookings = ""
+
+        self.make_card(cards, "Upcoming Bookings", upcoming_bookings)
+        self.make_card(cards, "Available Rooms Today", available_rooms)
         self.make_card(cards, "System Status", "Online")
 
     def make_card(self, parent, title, value):
@@ -366,7 +376,10 @@ class BookingPage(tk.Frame):
                                          "11:00",
                                          "12:00",
                                          "13:00",
-                                         "14:00"])
+                                         "14:00",
+                                         "15:00",
+                                         "16:00",
+                                         "17:00"])
         self.time.pack(pady=5)
 
         self.make_label(form, "Attendees")
@@ -391,12 +404,14 @@ class BookingPage(tk.Frame):
             return
         user = self.master.master.controller.current_user
         date = self.date.get()
-        time = self.time.get()
+        time_slot = self.time.get()
         room = self.resource.get()
-        attendees = self.people.get()
+        attendees = self.people.get().strip()
 
         # == sanity checks ==========================================
-        # -- check date --
+        # Reject erronious form inputs and checks for duplicate bookings
+
+        # -- check date ---------------------------------------------
         try:
             submitted_date = datetime.strptime(date, "%d/%m/%Y")
         except ValueError:
@@ -407,29 +422,38 @@ class BookingPage(tk.Frame):
             return None
 
 
-        # -- check time --
+        # -- check time ---------------------------------------------
         try:
-            datetime.strptime(time, "%H:00")
+            datetime.strptime(time_slot, "%H:00")
         except ValueError:
             messagebox.showerror("Error", "Invalid time format. Use HH:00.")
             return None
         start, end = VALID_TIME_RANGE
-        if not (start <= int(time[:2]) <= end):
+        if not (start <= int(time_slot[:2]) <= end):
             messagebox.showerror("Error", f"Time must be between {start}:00 and {end}:00.")
             return None
 
-        # -- check resources --
+        # -- check resources ----------------------------------------
         if room not in RESOURCE_TYPES:
             messagebox.showerror("Error", "Invalid resource.")
             return None
 
+        # -- check capacity ----------------------------------------
+        try:
+            attendees = int(attendees)
+        except ValueError:
+            messagebox.showerror("Error", "Invalid number of attendees.")
+            return None
+        if RESOURCE_CAPACITY[room] < attendees:
+            messagebox.showerror("Error",
+                f"Room capacity exceeded. Maximum {RESOURCE_CAPACITY[room]} attendees.")
+            return None
 
-        file_exists = os.path.isfile("bookings.csv")
 
-        with open("bookings.csv", "a", newline="") as file:
-            writer = csv.writer(file)
-
-            if not file_exists:
+        # -- Initialize booking DB if non existant -----------------
+        if not os.path.isfile("bookings.csv"):
+            with open("bookings.csv", "w", newline="") as file:
+                writer = csv.writer(file)
                 writer.writerow([
                     "user_id",
                     "date",
@@ -438,10 +462,21 @@ class BookingPage(tk.Frame):
                     "attendees"
                 ])
 
+        # -- check for double bookings
+        with open("bookings.csv", "r", newline="") as file:
+            reader = csv.reader(file)
+            for row in reader:
+                if row[0] == user and row[1] == date and row[2] == time_slot and row[3] == room:
+                    messagebox.showerror("Error", "Double booking detected.")
+                    return None
+
+        # -- add booking to DB -------------------------------------
+        with open("bookings.csv", "a", newline="") as file:
+            writer = csv.writer(file)
             writer.writerow([
                 user,
                 date,
-                time,
+                time_slot,
                 room,
                 attendees
             ])
@@ -450,7 +485,7 @@ class BookingPage(tk.Frame):
                             "Booking Confirmed!")
 
 class ManageBookingsPage(tk.Frame):
-    def __init__(self, parent):
+    def __init__(self, parent, controller):
         super().__init__(parent, bg = "#eef2f7")
 
         tk.Label(
@@ -480,7 +515,7 @@ class ManageBookingsPage(tk.Frame):
 
         self.tree = ttk.Treeview(
             self,
-            columns=("user", "date", "time", "room", "duration"),
+            columns=("user", "date", "time", "room", "attendees"),
             show="headings",
             height=18
         )
@@ -489,7 +524,7 @@ class ManageBookingsPage(tk.Frame):
         self.tree.heading("date", text="Date")
         self.tree.heading("time", text="Time")
         self.tree.heading("room", text="Room")
-        self.tree.heading("duration", text="Duration")
+        self.tree.heading("attendees", text="Attendees")
 
         self.tree.pack(fill="both", expand=True, padx=20, pady=20)
 
@@ -535,7 +570,19 @@ class ManageBookingsPage(tk.Frame):
         selected = self.tree.selection()
 
         if not selected:
-            return
+            return None
+
+        # -- check user credentials ---------------------------------
+        user = self.master.master.controller.current_user
+
+        with open("users.csv", "r") as file:
+            reader = csv.reader(file)
+            next(reader)
+            for row in reader:
+                if row[0] == user:
+                    if row[2] != "admin":
+                        messagebox.showerror("Error", "You do not have permission to delete bookings.")
+                        return None
 
         item = self.tree.item(selected[0])["values"]
 
@@ -553,6 +600,8 @@ class ManageBookingsPage(tk.Frame):
             writer = csv.writer(file)
             writer.writerow(header)
             writer.writerows(rows)
+
+        messagebox.showinfo("Success", "Booking deleted successfully.")
 
         self.load_bookings()
 
@@ -622,7 +671,7 @@ class TimetablePage(tk.Frame):
                      bg="#2563eb",
                      fg="white").grid(row=0, column=col)
 
-        times = ["09:00", "10:00", "11:00", "12:00", "13:00"]
+        times = ["09:00", "10:00", "11:00", "12:00", "13:00", "14:00", "15:00", "16:00", "17:00"]
 
         for row, time in enumerate(times, start=1):
             tk.Label(grid,
