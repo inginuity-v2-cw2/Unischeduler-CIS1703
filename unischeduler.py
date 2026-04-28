@@ -1,8 +1,8 @@
 import csv
 import tkinter as tk
 from tkinter import ttk, messagebox
-from datetime import datetime
-from __init__ import RESOURCE_TYPES
+from datetime import datetime, time
+from __init__ import RESOURCE_TYPES, VALID_TIME_RANGE
 from auth import login_user
 
 # -------------------------------
@@ -383,6 +383,7 @@ class BookingPage(tk.Frame):
 
     def book(self):
         import os
+        from datetime import datetime, time
 
 
         if self.resource.get() == "":
@@ -397,16 +398,24 @@ class BookingPage(tk.Frame):
         # == sanity checks ==========================================
         # -- check date --
         try:
-            datetime.strptime(date, "%d/%m/%Y")
+            submitted_date = datetime.strptime(date, "%d/%m/%Y")
         except ValueError:
             messagebox.showerror("Error", "Invalid date format. Use DD/MM/YYYY.")
             return None
+        if submitted_date < datetime.now():
+            messagebox.showerror("Error", "Cannot book a past date.")
+            return None
+
 
         # -- check time --
         try:
             datetime.strptime(time, "%H:00")
         except ValueError:
             messagebox.showerror("Error", "Invalid time format. Use HH:00.")
+            return None
+        start, end = VALID_TIME_RANGE
+        if not (start <= int(time[:2]) <= end):
+            messagebox.showerror("Error", f"Time must be between {start}:00 and {end}:00.")
             return None
 
         # -- check resources --
