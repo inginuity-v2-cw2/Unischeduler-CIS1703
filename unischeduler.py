@@ -1,8 +1,9 @@
+from ast import Try
 import csv
 import tkinter as tk
 from tkinter import ttk, messagebox
 from datetime import datetime, time
-from __init__ import RESOURCE_TYPES, VALID_TIME_RANGE
+from __init__ import RESOURCE_TYPES, VALID_TIME_RANGE, RESOURCE_CAPACITY
 from auth import login_user
 
 # -------------------------------
@@ -396,7 +397,7 @@ class BookingPage(tk.Frame):
         date = self.date.get()
         time = self.time.get()
         room = self.resource.get()
-        attendees = self.people.get()
+        attendees = self.people.get().strip()
 
         # == sanity checks ==========================================
         # Reject erronious form inputs and checks for duplicate bookings
@@ -426,6 +427,17 @@ class BookingPage(tk.Frame):
         # -- check resources ----------------------------------------
         if room not in RESOURCE_TYPES:
             messagebox.showerror("Error", "Invalid resource.")
+            return None
+
+        # -- check capacity ----------------------------------------
+        try:
+            attendees = int(attendees)
+        except ValueError:
+            messagebox.showerror("Error", "Invalid number of attendees.")
+            return None
+        if RESOURCE_CAPACITY[room] < attendees:
+            messagebox.showerror("Error",
+                f"Room capacity exceeded. Maximum {RESOURCE_CAPACITY[room]} attendees.")
             return None
 
 
